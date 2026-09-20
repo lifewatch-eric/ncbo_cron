@@ -1,4 +1,4 @@
-set :author, "ontoportal-lirmm"
+set :author, "lifewatch-eric"
 set :application, "ncbo_cron"
 set :repo_url, "https://github.com/#{fetch(:author)}/#{fetch(:application)}.git"
 
