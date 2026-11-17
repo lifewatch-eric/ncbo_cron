@@ -29,7 +29,7 @@ gem 'rackup'
 
 
 gem 'goo', github: 'agroportal/goo', branch: 'development'
-gem 'ontologies_linked_data', github: 'agroportal/ontologies_linked_data', branch: 'master'
+gem 'ontologies_linked_data', git: 'https://github.com/lifewatch-eric/ontologies_linked_data.git', ref: 'b2f0a4c2c5885b3cd056c60302868220b2ecd0a4'
 gem 'sparql-client', github: 'agroportal/sparql-client', branch: 'development'
 gem 'ncbo_annotator', github: 'agroportal/ncbo_annotator', branch: 'development'
 
