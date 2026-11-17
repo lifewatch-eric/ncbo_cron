@@ -1,0 +1,32 @@
+require 'logger'
+
+module NcboCron
+  module Models
+    class FederationMetadataSync
+      def run(logger: Logger.new($stdout))
+        counts = {synced: 0, skipped: 0, failed: 0}
+        LinkedData::Models::Ontology.where.include(:acronym, :administeredBy).all.each do |ontology|
+          begin
+            submission = ontology.latest_submission(status: :any)
+            context = submission && LinkedData::Services::Federation::Context.new(submission)
+            unless context&.managed?
+              counts[:skipped] += 1
+              next
+            end
+            result = context.run(actor: ontology.administeredBy.first,
+              queue: ->(record) { OntologySubmissionParser.new.queue_submission(record, {all: true}) })
+            counts[result.success? ? :synced : :failed] += 1
+            code = result.error_code
+            safe = LinkedData::Services::Federation::Context::SAFE_ERRORS.include?(code) ? code : :sync_failed
+            logger.warn("Federation metadata sync: #{safe}") unless result.success?
+          rescue StandardError
+            counts[:failed] += 1
+            logger.warn('Federation metadata sync: sync_unavailable')
+          end
+        end
+        logger.info("Federation metadata sync: #{counts}")
+        counts
+      end
+    end
+  end
+end

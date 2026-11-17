@@ -120,6 +120,7 @@ module NcboCron
 
         sub.bring_remaining
         sub.loaded_attributes.each do |attr|
+          next if LinkedData::Services::Federation::MetadataSync::PROVENANCE_FIELDS.include?(attr)
           new_sub.send("#{attr}=", sub.send(attr))
         end
 

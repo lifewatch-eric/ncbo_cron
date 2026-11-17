@@ -261,6 +261,20 @@ runner.execute do |opts|
     end
   end
 
+  if options[:enable_federation_metadata_sync]
+    federation_metadata_thread = Thread.new do
+      sync_options = options.dup
+      sync_options.delete(:minutes_between)
+      sync_options.delete(:seconds_between)
+      sync_options[:job_name] = "ncbo_cron_federation_metadata_sync"
+      sync_options[:scheduler_type] = :cron
+      sync_options[:cron_schedule] = options[:federation_metadata_sync_schedule]
+      NcboCron::Scheduler.scheduled_locking_job(sync_options) do
+        NcboCron::Models::FederationMetadataSync.new.run(logger: logger)
+      end
+    end
+  end
+
   if options[:enable_pull]
     pull_thread = Thread.new do
       pull_options = options.dup
@@ -542,6 +556,7 @@ runner.execute do |opts|
 
   # Need to join here to avoid dropping out of the process
   parsing_thread.join if parsing_thread
+  federation_metadata_thread.join if federation_metadata_thread
   pull_thread.join if pull_thread
   long_pull_thread.join if long_pull_thread
   flush_thread.join if flush_thread

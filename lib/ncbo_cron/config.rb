@@ -27,6 +27,7 @@ module NcboCron
     @settings.view_queue ||= false
     @settings.enable_processing ||= true
     @settings.enable_pull ||= true
+    @settings.enable_federation_metadata_sync = false if @settings.enable_federation_metadata_sync.nil?
     @settings.enable_flush ||= true
     # Don't remove graphs from deleted ontologies by default when flushing classes
     @settings.remove_zombie_graphs ||= false
@@ -58,6 +59,7 @@ module NcboCron
     # Pull schedule.
     # 00 18 * * * - run daily at 6 a.m. (18:00)
     @settings.pull_schedule ||= "00 18 * * *"
+    @settings.federation_metadata_sync_schedule ||= @settings.pull_schedule
     # run weekly on monday at 11 a.m. (23:00)
     @settings.pull_schedule_long ||= "00 23 * * 1"
     @settings.pull_long_ontologies ||= []
