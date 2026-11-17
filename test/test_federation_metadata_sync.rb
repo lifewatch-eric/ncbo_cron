@@ -48,7 +48,7 @@ class TestFederationMetadataJob < Minitest::Test
   def test_normal_file_pull_does_not_inherit_success_provenance
     previous = OpenStruct.new(description: 'Existing metadata', metadataSyncedAt: DateTime.now,
       metadataSyncSource: 'https://canonical.example.org/submissions/3', metadataSyncError: 'old_error',
-      metadataSyncRevision: 'old_revision')
+      metadataSyncRevision: 'old_revision', metadataSyncApprovedSource: 'https://canonical.example.org/submissions/3')
     fields = [:description] + Federation::MetadataSync::PROVENANCE_FIELDS
     previous.define_singleton_method(:loaded_attributes) { fields }
     previous.define_singleton_method(:bring_remaining) { self }
