@@ -25,6 +25,7 @@ module NcboCron
           end
         end
         logger.info("Federation metadata sync: #{counts}")
+        logger.flush # The scheduler exits forked workers with exit!, bypassing IO flushing.
         counts
       end
     end

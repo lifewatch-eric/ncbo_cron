@@ -3,6 +3,7 @@ require 'minitest/mock'
 require 'ontologies_linked_data'
 require 'ostruct'
 require 'stringio'
+require 'tempfile'
 require_relative '../lib/ncbo_cron/federation_metadata_sync'
 require_relative '../lib/ncbo_cron/config'
 require_relative '../lib/ncbo_cron/ontology_pull'
@@ -43,6 +44,33 @@ class TestFederationMetadataJob < Minitest::Test
     NcboCron.config
     assert_equal false, NcboCron.settings.enable_federation_metadata_sync
     assert_equal NcboCron.settings.pull_schedule, NcboCron.settings.federation_metadata_sync_schedule
+  end
+
+  def test_completed_job_flushes_its_log_before_scheduler_exit
+    query = Object.new
+    query.define_singleton_method(:include) { |*_| self }
+    query.define_singleton_method(:all) { [] }
+    Tempfile.create('federation-metadata-log') do |file|
+      pid = fork do
+        LinkedData::Models::Ontology.stub(:where, query) do
+          NcboCron::Models::FederationMetadataSync.new.run(logger: Logger.new(file))
+        end
+        exit! 0
+      end
+      _, status = Process.wait2(pid)
+      assert status.success?
+      file.rewind
+      assert_match(/Federation metadata sync:.*synced.*0/, file.read)
+    end
+  end
+
+  def test_disabled_logger_can_complete_a_job
+    query = OpenStruct.new(all: [])
+    query.define_singleton_method(:include) { |*_| self }
+    LinkedData::Models::Ontology.stub(:where, query) do
+      counts = NcboCron::Models::FederationMetadataSync.new.run(logger: Logger.new(File::NULL))
+      assert_equal({synced: 0, skipped: 0, failed: 0}, counts)
+    end
   end
 
   def test_normal_file_pull_does_not_inherit_success_provenance
