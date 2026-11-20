@@ -18,15 +18,25 @@ module NcboCron
             counts[result.success? ? :synced : :failed] += 1
             code = result.error_code
             safe = LinkedData::Services::Federation::Context::SAFE_ERRORS.include?(code) ? code : :sync_failed
-            logger.warn("Federation metadata sync: #{safe}") unless result.success?
+            logger.warn("Federation metadata sync: #{label(ontology, submission)} #{safe}") unless result.success?
           rescue StandardError
             counts[:failed] += 1
-            logger.warn('Federation metadata sync: sync_unavailable')
+            logger.warn("Federation metadata sync: #{label(ontology, submission)} sync_unavailable")
           end
         end
         logger.info("Federation metadata sync: #{counts}")
         logger.flush # The scheduler exits forked workers with exit!, bypassing IO flushing.
         counts
+      end
+
+      private
+
+      # Acronym and submission number only: never the pointer, source URL or credentials.
+      def label(ontology, submission)
+        acronym = ontology.acronym.to_s rescue ''
+        acronym = 'unknown' unless acronym.match?(/\A[A-Za-z0-9_.-]+\z/)
+        id = submission.submissionId rescue nil
+        id.to_s.match?(/\A[0-9]+\z/) ? "#{acronym}/#{id}" : acronym
       end
     end
   end

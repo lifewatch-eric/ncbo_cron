@@ -22,7 +22,7 @@ class TestFederationMetadataJob < Minitest::Test
       context.define_singleton_method(:run) { |**_| runs << name; self }
     end
     ontologies = [:first, nil, :local, :last].map do |name|
-      ontology = OpenStruct.new(administeredBy: [:local_owner])
+      ontology = OpenStruct.new(administeredBy: [:local_owner], acronym: name.to_s.upcase)
       ontology.define_singleton_method(:latest_submission) { |**_| name }
       ontology
     end
@@ -37,7 +37,24 @@ class TestFederationMetadataJob < Minitest::Test
       end
     end
     assert_equal [:first, :last], runs
-    assert_match(/source_unavailable/, output.string)
+    assert_match(/Federation metadata sync: FIRST source_unavailable/, output.string)
+  end
+
+  def test_unexpected_failure_names_the_ontology_and_submission
+    submission = OpenStruct.new(submissionId: 3)
+    ontology = OpenStruct.new(administeredBy: [:local_owner], acronym: 'FED')
+    ontology.define_singleton_method(:latest_submission) { |**_| submission }
+    query = Object.new
+    query.define_singleton_method(:include) { |*_| self }
+    query.define_singleton_method(:all) { [ontology] }
+    output = StringIO.new
+    Federation::Context.stub(:new, ->(_) { raise 'boom https://secret.example.org?apikey=x' }) do
+      LinkedData::Models::Ontology.stub(:where, query) do
+        NcboCron::Models::FederationMetadataSync.new.run(logger: Logger.new(output))
+      end
+    end
+    assert_match(%r{Federation metadata sync: FED/3 sync_unavailable}, output.string)
+    refute_match(/secret|apikey|boom/, output.string)
   end
 
   def test_job_is_opt_in_with_independent_daily_schedule
