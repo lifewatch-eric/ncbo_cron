@@ -8,8 +8,8 @@ gemspec
 # The ability to pull this data from Google will cease on July 1, 2024
 gem "google-apis-analytics_v3"
 gem 'google-analytics-data', '0.6.0'
-gem 'google-protobuf', '3.25.3'
-gem 'grpc', '1.70.1'
+gem 'google-protobuf', '~> 4.0'
+gem 'grpc', '~> 1.70'
 gem 'mail', '2.6.6'
 gem 'multi_json', '1.19.1'
 gem 'oj'
@@ -62,3 +62,7 @@ gem 'concurrent-ruby', '1.3.4'
 gem 'net-smtp'
 gem 'net-ftp'
 gem 'rubyzip', '= 1.3.0'
+
+gem 'mutex_m'
+
+gem 'csv'
