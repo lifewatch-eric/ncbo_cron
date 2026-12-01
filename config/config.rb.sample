@@ -83,6 +83,8 @@ NcboCron.config do |config|
   # Google Analytics GA4 config
   config.analytics_path_to_key_file     = "config/your_analytics_key.json"
   config.analytics_property_id          = "123456789"
+  # Optional: import only hits for this hostname (keeps production and DEV statistics separate)
+  # config.analytics_hostname           = "portal.example.org"
 
   # path to the file that will hold your Google Analytics data
   # this is in addition to storing it in Redis

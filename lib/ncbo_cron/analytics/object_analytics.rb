@@ -17,14 +17,20 @@ module NcboCron
       def initialize
         @app_id = NcboCron.settings.analytics_property_id
         @app_key_file = NcboCron.settings.analytics_path_to_key_file
+        # Optional: count only hits recorded for this portal's hostname, so that
+        # portals sharing one Analytics property (e.g. production and DEV) keep separate statistics.
+        @hostname = NcboCron.settings.analytics_hostname.to_s.strip
         @ga_client = analytics_data_client
       end
 
       def run_request(metrics:, dimensions:, date_ranges:, order_bys:, offset:, limit:, dimension_filter:)
+        filters = []
+        filters << ga_filter(*dimension_filter) unless dimension_filter.empty?
+        filters << ga_filter('hostName', Regexp.escape(@hostname)) unless @hostname.empty?
         request = Google::Analytics::Data::V1beta::RunReportRequest.new(
           property: "properties/#{@app_id}",
           metrics: metrics.map { |m| ga_metric(m) },
-          dimension_filter: dimension_filter.empty? ? nil : ga_filter(*dimension_filter),
+          dimension_filter: ga_and_filters(filters),
           dimensions: dimensions.map { |d| ga_dimension(d) },
           date_ranges: [ga_date_range(*date_ranges)],
           order_bys: order_bys.map { |o| ga_order_by(o) },
@@ -73,6 +79,15 @@ module NcboCron
           string_filter: string_filter
         )
         Google::Analytics::Data::V1beta::FilterExpression.new(filter: filter)
+      end
+
+      def ga_and_filters(filters)
+        return nil if filters.empty?
+        return filters.first if filters.size == 1
+
+        Google::Analytics::Data::V1beta::FilterExpression.new(
+          and_group: Google::Analytics::Data::V1beta::FilterExpressionList.new(expressions: filters)
+        )
       end
 
       def ga_order_by(dimension_name, desc = false)
