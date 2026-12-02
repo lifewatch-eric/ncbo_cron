@@ -120,7 +120,9 @@ module NcboCron
 
         sub.bring_remaining
         sub.loaded_attributes.each do |attr|
-          next if LinkedData::Services::Federation::MetadataSync::PROVENANCE_FIELDS.include?(attr)
+          # The sync confirmation names the canonical ontology, so a new version keeps it (#850, 2 Dec 2026).
+          next if LinkedData::Services::Federation::MetadataSync::PROVENANCE_FIELDS.include?(attr) &&
+                  attr != :metadataSyncApprovedSource
           new_sub.send("#{attr}=", sub.send(attr))
         end
 

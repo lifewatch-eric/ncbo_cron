@@ -19,6 +19,9 @@ module NcboCron
             code = result.error_code
             safe = LinkedData::Services::Federation::Context::SAFE_ERRORS.include?(code) ? code : :sync_failed
             logger.warn("Federation metadata sync: #{label(ontology, submission)} #{safe}") unless result.success?
+            unless result.cleared_fields.to_h.empty?
+              logger.info("Federation metadata sync: #{label(ontology, submission)} cleared #{result.cleared_log}")
+            end
           rescue StandardError
             counts[:failed] += 1
             logger.warn("Federation metadata sync: #{label(ontology, submission)} sync_unavailable")

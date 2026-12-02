@@ -57,6 +57,24 @@ class TestFederationMetadataJob < Minitest::Test
     refute_match(/secret|apikey|boom/, output.string)
   end
 
+  def test_cleared_local_values_are_logged_for_canonical_curators
+    submission = OpenStruct.new(submissionId: 3)
+    ontology = OpenStruct.new(administeredBy: [:local_owner], acronym: 'FED')
+    ontology.define_singleton_method(:latest_submission) { |**_| submission }
+    context = OpenStruct.new(managed?: true, success?: true, cleared_fields: {abstract: 'Old'}, cleared_log: 'abstract=Old')
+    context.define_singleton_method(:run) { |**_| self }
+    query = Object.new
+    query.define_singleton_method(:include) { |*_| self }
+    query.define_singleton_method(:all) { [ontology] }
+    output = StringIO.new
+    Federation::Context.stub(:new, ->(_) { context }) do
+      LinkedData::Models::Ontology.stub(:where, query) do
+        NcboCron::Models::FederationMetadataSync.new.run(logger: Logger.new(output))
+      end
+    end
+    assert_match(%r{Federation metadata sync: FED/3 cleared abstract=Old}, output.string)
+  end
+
   def test_job_is_opt_in_with_independent_daily_schedule
     NcboCron.config
     assert_equal false, NcboCron.settings.enable_federation_metadata_sync
@@ -90,7 +108,7 @@ class TestFederationMetadataJob < Minitest::Test
     end
   end
 
-  def test_normal_file_pull_does_not_inherit_success_provenance
+  def test_normal_file_pull_keeps_confirmation_but_not_success_provenance
     previous = OpenStruct.new(description: 'Existing metadata', metadataSyncedAt: DateTime.now,
       metadataSyncSource: 'https://canonical.example.org/submissions/3', metadataSyncError: 'old_error',
       metadataSyncRevision: 'old_revision', metadataSyncApprovedSource: 'https://canonical.example.org/submissions/3')
@@ -109,6 +127,7 @@ class TestFederationMetadataJob < Minitest::Test
     end
     assert_equal 'Existing metadata', created.description
     assert_equal 4, created.submissionId
-    Federation::MetadataSync::PROVENANCE_FIELDS.each { |field| assert_nil created.public_send(field) }
+    assert_equal 'https://canonical.example.org/submissions/3', created.metadataSyncApprovedSource
+    (Federation::MetadataSync::PROVENANCE_FIELDS - [:metadataSyncApprovedSource]).each { |field| assert_nil created.public_send(field) }
   end
 end
