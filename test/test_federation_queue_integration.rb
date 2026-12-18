@@ -238,7 +238,7 @@ else
       assert_equal 0, @redis.hlen(QUEUE)
       assert_equal 0, @writes.length
       assert_history_and_file(@primary)
-      assert(@requests.all? { |path| path == "/ontologies/#{@primary[:acronym]}" || path == "/ontologies/#{@primary[:acronym]}/submissions/3" })
+      assert(@requests.all? { |path| path == "/ontologies/#{@primary[:acronym]}" || path == "/ontologies/#{@primary[:acronym]}/latest_submission" })
       log = File.read('/tmp/federation-queue-cron.log')
       assert_match(/Federation metadata sync:.*synced.*1/, log)
       refute_match(/Starting ontology process queue check|Starting.*pull/i, log)
@@ -270,7 +270,8 @@ else
           released: DateTime.iso8601('2024-01-01T00:00:00Z'), status: 'production',
           contact: [contact], description: 'Local fixture metadata', version: "local-#{id}",
           pullLocation: RDF::URI.new(pointer), uploadFilePath: path)
-        record.metadataSyncApprovedSource = RDF::URI.new("#{SOURCE}/ontologies/#{acronym}/submissions/#{id}") if approved && !local
+        # Approval names the canonical ontology since 2 Dec 2026 (Correspondence.expected_uri).
+        record.metadataSyncApprovedSource = RDF::URI.new("#{SOURCE}/ontologies/#{acronym}") if approved && !local
         persist(record)
       end
       records.last.bring_remaining
@@ -290,7 +291,8 @@ else
         return
       end
       @requests << req.path
-      match = req.path.match(%r{\A/ontologies/([^/]+)(/submissions/3)?\z})
+      # The library follows the canonical latest submission since 2 Dec 2026 (RemoteClient#latest_submission).
+      match = req.path.match(%r{\A/ontologies/([^/]+)(/latest_submission)?\z})
       source = match && @sources[match[1]]
       if source.nil?
         res.status = 404; res.body = '{}'
