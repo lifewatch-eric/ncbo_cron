@@ -11,6 +11,27 @@ require_relative '../lib/ncbo_cron/ontology_pull'
 class TestFederationMetadataJob < Minitest::Test
   Federation = LinkedData::Services::Federation
 
+  def setup
+    @sync_setting = LinkedData.settings.enable_metadata_sync
+    LinkedData.settings.enable_metadata_sync = true
+  end
+
+  def teardown
+    LinkedData.settings.enable_metadata_sync = @sync_setting
+  end
+
+  def test_job_reads_nothing_unless_the_library_sync_is_on
+    LinkedData.settings.enable_metadata_sync = false
+    output = StringIO.new
+    Federation::Context.stub(:new, ->(*) { raise 'Context built while the sync is off' }) do
+      LinkedData::Models::Ontology.stub(:where, ->(*) { raise 'ontologies read while the sync is off' }) do
+        counts = NcboCron::Models::FederationMetadataSync.new.run(logger: Logger.new(output))
+        assert_equal({synced: 0, skipped: 0, failed: 0}, counts)
+      end
+    end
+    assert_equal 1, output.string.scan(/enable_metadata_sync is false/).size
+  end
+
   def test_failures_are_isolated_and_empty_or_local_records_are_skipped
     runs = []
     contexts = {

@@ -5,6 +5,12 @@ module NcboCron
     class FederationMetadataSync
       def run(logger: Logger.new($stdout))
         counts = {synced: 0, skipped: 0, failed: 0}
+        # The nightly flag only schedules the job; the sync itself needs the library setting (#850).
+        unless LinkedData::Services::Federation.enabled?
+          logger.warn('Federation metadata sync: off (LinkedData enable_metadata_sync is false), nothing read or synced')
+          logger.flush
+          return counts
+        end
         LinkedData::Models::Ontology.where.include(:acronym, :administeredBy).all.each do |ontology|
           begin
             submission = ontology.latest_submission(status: :any)

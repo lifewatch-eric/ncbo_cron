@@ -54,6 +54,9 @@ LinkedData.config do |config|
   config.smtp_password           = nil
   config.smtp_auth_type          = :none
   config.smtp_domain             = "localhost.localhost"
+
+  # Canonical metadata sync (#850). Off by default; set the same value as in the API.
+  # config.enable_metadata_sync = true
 end
 
 Annotator.config do |config|
@@ -67,6 +70,7 @@ end
 
 NcboCron.config do |config|
   # Enable only after source correspondence and a canary sync have been approved.
+  # Schedules the nightly job only: it syncs nothing unless LinkedData enable_metadata_sync is also on.
   config.enable_federation_metadata_sync = false
   config.federation_metadata_sync_schedule = config.pull_schedule
   config.redis_host = REDIS_PERSISTENT_HOST.to_s
