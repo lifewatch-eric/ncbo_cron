@@ -38,7 +38,7 @@ GIT
 
 GIT
   remote: https://github.com/lifewatch-eric/ontologies_linked_data.git
-  revision: 39e93b4d085754f308d5faf2f795b3f3e290d2c2
+  revision: 77c58dae1c04d0921f265aa46bd27a1917afe52b
   branch: feat/federation_metadata_sync-cron-compat
   specs:
     ontologies_linked_data (0.0.1)
